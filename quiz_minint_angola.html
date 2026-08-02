@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz Completo: MININT Angola</title>
+    <style>
+        :root {
+            --primary: #1e3a8a;
+            --secondary: #d4af37;
+            --bg: #f8fafc;
+            --text: #1e293b;
+        }
+        body { font-family: 'Segoe UI', sans-serif; background: #0f172a; color: var(--text); margin: 0; padding: 20px; display: flex; justify-content: center; }
+        .container { background: white; width: 100%; max-width: 700px; padding: 25px; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.3); }
+        h1 { color: var(--primary); text-align: center; font-size: 20px; margin-bottom: 20px; }
+        .stats { display: flex; justify-content: space-between; font-weight: bold; margin-bottom: 20px; color: #64748b; }
+        .question { font-size: 18px; font-weight: 600; margin-bottom: 20px; }
+        .option { display: block; width: 100%; padding: 12px; margin-bottom: 10px; border: 2px solid #e2e8f0; border-radius: 8px; cursor: pointer; text-align: left; transition: 0.2s; background: white; }
+        .option:hover { background: #f1f5f9; border-color: var(--primary); }
+        .correct { background: #dcfce7 !important; border-color: #22c55e !important; }
+        .incorrect { background: #fee2e2 !important; border-color: #ef4444 !important; }
+        #next { display: none; width: 100%; padding: 12px; background: var(--primary); color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; margin-top: 10px; }
+    </style>
+</head>
+<script>
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("./service-worker.js")
+  .then(function() {
+    console.log("Modo offline ativado");
+  });
+}
+</script>
+<body>
+
+<div class="container">
+    <h1>Organização e Funcionamento do MININT</h1>
+    <div class="stats"><span id="progress"></span><span id="score">Pontos: 0</span></div>
+    <div id="q-area"></div>
+    <button id="next" onclick="nextQ()">Próxima Pergunta</button>
+</div>
+
+<script>
+    const data = [
+        { q: "O que é o Ministério do Interior (MININT)?", a: "O departamento ministerial do Executivo angolano responsável por conceber, coordenar e garantir a ordem e a segurança pública e interna do país.", o: ["O departamento ministerial do Executivo angolano responsável por conceber, coordenar e garantir a ordem e a segurança pública e interna do país.", "O órgão de gestão externa.", "Tribunal de cúpula.", "Agência de regulação mineira."] },
+        { q: "Quando foi criada a pasta do Ministério do Interior de Angola?", a: "Em 15 de Janeiro de 1975, no âmbito do Governo de Transição resultante do Acordo de Alvor.", o: ["Em 15 de Janeiro de 1975, no âmbito do Governo de Transição resultante do Acordo de Alvor.", "11 de Novembro de 1975.", "4 de Abril de 2002.", "10 de Dezembro de 1956."] },
+        { q: "Quem é o atual Ministro do Interior de Angola?", a: "Manuel Gomes da Conceição Homem.", o: ["Manuel Gomes da Conceição Homem.", "Eugénio César Laborinho.", "Ângelo de Morais Tavares.", "Sebastião Martins."] },
+        { q: "Quais são as principais atribuições do MININT?", a: "Garantir a ordem e a segurança pública, a tranquilidade dos cidadãos e o controlo da entrada, permanência e saída de estrangeiros do território nacional.", o: ["Garantir a ordem e a segurança pública, a tranquilidade dos cidadãos e o controlo da entrada, permanência e saída de estrangeiros do território nacional.", "Arrecadação fiscal.", "Gestão das Forças Armadas.", "Política comercial."] },
+        { q: "Quais são os principais órgãos tutelados pelo MININT?", a: "Polícia Nacional, SIC, SME, Serviço Penitenciário e Proteção Civil e Bombeiros.", o: ["Polícia Nacional, SIC, SME, Serviço Penitenciário e Proteção Civil e Bombeiros.", "FAA, tribunais e PGR.", "Portos e caminhos de ferro.", "Saúde e educação."] },
+        { q: "O que é a Polícia Nacional de Angola (PNA)?", a: "Uma força militarizada, uniformizada e armada, com natureza de força de segurança pública, dotada de autonomia operacional, administrativa, financeira e patrimonial.", o: ["Uma força militarizada, uniformizada e armada, com natureza de força de segurança pública, dotada de autonomia operacional, administrativa, financeira e patrimonial.", "Uma ONG civil.", "Um ramo das FAA.", "Uma empresa privada."] },
+        { q: "Qual é a missão fundamental da Polícia Nacional?", a: "Garantir a segurança e a ordem públicas, o exercício dos direitos e liberdades dos cidadãos e o respeito pela legalidade democrática.", o: ["Garantir a segurança e a ordem públicas, o exercício dos direitos e liberdades dos cidadãos e o respeito pela legalidade democrática.", "Julgar crimes.", "Fazer leis.", "Gerir a economia."] },
+        { q: "O que é o Serviço de Investigação Criminal (SIC)?", a: "O órgão do MININT responsável pela investigação e combate à criminalidade em Angola.", o: ["O órgão do MININT responsável pela investigação e combate à criminalidade em Angola.", "Órgão de fronteiras.", "Serviço secreto.", "Unidade de bombeiros."] },
+        { q: "O que é o Serviço de Migração e Estrangeiros (SME)?", a: "O órgão responsável pelo controlo da entrada, permanência e saída de cidadãos estrangeiros do território angolano.", o: ["O órgão responsável pelo controlo da entrada, permanência e saída de cidadãos estrangeiros do território angolano.", "Órgão prisional.", "Combate a incêndios.", "Polícia de trânsito."] },
+        { q: "O que é o Serviço Penitenciário?", a: "O órgão responsável pela gestão dos estabelecimentos prisionais e pela execução das penas privativas de liberdade.", o: ["O órgão responsável pela gestão dos estabelecimentos prisionais e pela execução das penas privativas de liberdade.", "Investigação criminal.", "Controlo de vistos.", "Proteção civil."] },
+        { q: "O que é o Serviço de Proteção Civil e Bombeiros?", a: "O órgão responsável pela prevenção e pelo socorro em situações de catástrofe, incêndio e outras emergências.", o: ["O órgão responsável pela prevenção e pelo socorro em situações de catástrofe, incêndio e outras emergências.", "Segurança privada.", "Controlo migratório.", "Investigação policial."] },
+        { q: "Quantos órgãos com capacidade de recrutamento estão abrangidos pelo Concurso Público do MININT de 2026?", a: "Cinco.", o: ["Cinco.", "Três.", "Sete.", "Dois."] },
+        { q: "Quem exerce o comando máximo da Polícia Nacional?", a: "O Comandante-Geral da Polícia Nacional.", o: ["O Comandante-Geral da Polícia Nacional.", "Ministro do Interior.", "Presidente da República.", "Diretor do SIC."] },
+        { q: "Qual a idade mínima e máxima para o concurso MININT 2026?", a: "18 a 30 anos.", o: ["18 a 30 anos.", "21 a 40 anos.", "18 a 25 anos.", "20 a 35 anos."] },
+        { q: "Nível académico mínimo para o concurso 2026?", a: "9.ª classe.", o: ["9.ª classe.", "12.ª classe.", "Licenciatura.", "6.ª classe."] },
+        { q: "Estatura mínima masculina (Polícia e Penitenciário)?", a: "1,70 m.", o: ["1,70 m.", "1,65 m.", "1,75 m.", "1,60 m."] },
+        { q: "Estatura mínima feminina (Polícia e Penitenciário)?", a: "1,65 m.", o: ["1,65 m.", "1,60 m.", "1,70 m.", "1,55 m."] },
+        { q: "Como fazer a inscrição no concurso 2026?", a: "Exclusivamente por via digital/online.", o: ["Exclusivamente por via digital/online.", "Presencialmente.", "Por carta.", "Através de intermediários."] },
+        { q: "O que sucede após a aprovação no processo do MININT?", a: "Formação Básica de Ingresso.", o: ["Formação Básica de Ingresso.", "Integração imediata.", "Curso superior no estrangeiro.", "Regime de reserva."] },
+        { q: "Valores que norteiam um agente da PNA?", a: "Legalidade, disciplina, hierarquia, respeito pelos direitos humanos e integridade.", o: ["Legalidade, disciplina, hierarquia, respeito pelos direitos humanos e integridade.", "Lucro e interesse pessoal.", "Parcialidade política.", "Lentidão."] },
+        { q: "Por que a PNA é uma força militarizada?", a: "Porque se organiza segundo princípios de hierarquia e disciplina semelhantes às FAA, mas subordinada ao poder civil.", o: ["Porque se organiza segundo princípios de hierarquia e disciplina semelhantes às FAA, mas subordinada ao poder civil.", "Porque não segue leis.", "Porque é privada.", "Porque é civil."] },
+        { q: "Quem detém a última instância da política de segurança interna?", a: "Presidente da República.", o: ["Presidente da República.", "Ministro do Interior.", "Assembleia Nacional.", "Procurador-Geral."] },
+        { q: "Órgão mensal presidido pelo Ministro do Interior para segurança pública?", a: "Conselho Consultivo Operativo.", o: ["Conselho Consultivo Operativo.", "Reunião de staff.", "Assembleia de segurança.", "Conselho de Ministros."] },
+        { q: "O que é ordem interna?", a: "Situação de tranquilidade e normalidade social que permite o exercício de direitos.", o: ["Situação de tranquilidade e normalidade social que permite o exercício de direitos.", "Controlo militar.", "Estado de emergência.", "Ausência de circulação."] },
+        { q: "Princípio perante o cidadão?", a: "Proporcionalidade e respeito pelos direitos humanos.", o: ["Proporcionalidade e respeito pelos direitos humanos.", "Uso da força máxima.", "Presunção de culpa.", "Abordagem agressiva."] },
+        { q: "Categorias hierárquicas da PNA?", a: "Oficiais, Sargentos e Agentes.", o: ["Oficiais, Sargentos e Agentes.", "Soldados e generais.", "Diretores e técnicos.", "Magistrados e funcionários."] },
+        { q: "Modernização do MININT e passaporte?", a: "Emissão de passaporte eletrónico em missões diplomáticas.", o: ["Emissão de passaporte eletrónico em missões diplomáticas.", "Fim dos vistos.", "Passaporte gratuito.", "Passaporte físico apenas."] },
+        { q: "Tipo de cooperação internacional procurada?", a: "Segurança, combate à criminalidade e partilha de informações.", o: ["Segurança, combate à criminalidade e partilha de informações.", "Comércio de armas.", "Intercâmbio financeiro.", "Empréstimos."] },
+        { q: "Objetivo da universalização do BI?", a: "Garantir acesso à identificação e pleno exercício da cidadania.", o: ["Garantir acesso à identificação e pleno exercício da cidadania.", "Controlo eleitoral.", "Cobrança de impostos.", "Turismo."] },
+        { q: "Quem antecedeu o atual Ministro do Interior?", a: "Eugénio César Laborinho.", o: ["Eugénio César Laborinho.", "Ângelo Tavares.", "Sebastião Martins.", "Kundi Paiama."] },
+        { q: "Motivo do reforço do recrutamento 2026?", a: "Renovação de quadros e reforço da capacidade operacional.", o: ["Renovação de quadros e reforço da capacidade operacional.", "Redução de custos.", "Exigência externa.", "Aumento da população."] },
+        { q: "Data início inscrições 2026?", a: "16 de Julho de 2026.", o: ["16 de Julho de 2026.", "15 de Janeiro.", "4 de Fevereiro.", "11 de Novembro."] },
+        { q: "Total de vagas e províncias 2026?", a: "Mais de 7 mil vagas, 18 províncias.", o: ["Mais de 7 mil vagas, 18 províncias.", "500 vagas.", "10 mil vagas.", "1 mil vagas."] },
+        { q: "Opção para províncias não abrangidas?", a: "Candidatar-se noutra província.", o: ["Candidatar-se noutra província.", "Desistir.", "Reclamar.", "Escrever à Assembleia."] },
+        { q: "Enquadramento legal concurso 2026?", a: "Decreto Presidencial n.º 112/24.", o: ["Decreto Presidencial n.º 112/24.", "Lei 01/20.", "Constituição.", "Decreto ministerial."] },
+        { q: "Requisito nacionalidade?", a: "Cidadão nacional angolano.", o: ["Cidadão nacional angolano.", "Estrangeiro residente.", "Dupla nacionalidade.", "Qualquer cidadão."] },
+        { q: "Importância da disciplina?", a: "Garante eficácia e coesão.", o: ["Garante eficácia e coesão.", "Serve apenas para punir.", "Não é importante.", "Desnecessária."] },
+        { q: "Natureza da PNA em termos de autonomia?", a: "Autonomia operacional, administrativa, financeira e patrimonial.", o: ["Autonomia operacional, administrativa, financeira e patrimonial.", "Totalmente dependente.", "Independente do Estado.", "Privada."] },
+        { q: "Compromisso essencial perante o cidadão?", a: "Servir e proteger, garantindo a ordem.", o: ["Servir e proteger, garantindo a ordem.", "Punir o cidadão.", "Controlo total.", "Gestão financeira."] },
+        { q: "Papel do SME na mobilidade internacional?", a: "Modernização da emissão de documentos de viagem.", o: ["Modernização da emissão de documentos de viagem.", "Impedir viagens.", "Comércio aéreo.", "Gestão bancária."] }
+    ];
+
+    let idx = 0, score = 0, answered = false;
+    function load() {
+        answered = false;
+        const d = data[idx];
+        document.getElementById("progress").innerText = `Pergunta ${idx + 1} de ${data.length}`;
+        document.getElementById("q-area").innerHTML = `<div class="question">${d.q}</div>` + d.o.sort(() => Math.random() - 0.5).map(o => `<button class="option" onclick="check('${o}', this)">${o}</button>`).join("");
+        document.getElementById("next").style.display = "none";
+    }
+    function check(s, btn) {
+        if(answered) return;
+        answered = true;
+        if(s === data[idx].a) { btn.classList.add("correct"); score += 10; }
+        else { btn.classList.add("incorrect"); Array.from(document.querySelectorAll('.option')).find(b => b.innerText === data[idx].a).classList.add('correct'); }
+        document.getElementById("score").innerText = `Pontos: ${score}`;
+        document.getElementById("next").style.display = "block";
+    }
+    function nextQ() {
+        idx++;
+        if(idx < data.length) load();
+        else alert("Fim! Pontuação: " + score);
+    }
+    window.onload = load;
+</script>
+</body>
+</html>
